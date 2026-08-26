@@ -1,0 +1,47 @@
+# kvm-gestures: what each trackpad gesture types through the KVM.  Profile: macOS
+#
+#   <gesture>: <shortcut>      blank or missing = that gesture does nothing
+#
+# Shortcut = modifiers then key, joined by "+".
+#   modifiers : ctrl  alt  shift  super
+#               super is sent as Left GUI: Command on a Mac, the Windows key on Windows.
+#   key names : Up Down Left Right Tab space Return Escape BackSpace
+#               a..z  0..9  F1..F12  bracketleft bracketright comma period minus equal
+#
+# Two hard limits, both learned the hard way:
+#   - GL's keymap stops at F12. F13-F24 do not survive the trip, so don't map them.
+#   - Never map ctrl+w: it closes the kiosk browser.
+#
+# Switch profiles without editing this file:
+#   glkvm.sh -g --gestures-config ~/.config/kvm-gestures/windows.yaml
+# See template.yaml for every gesture name plus macOS and Windows examples.
+
+# --- three-finger swipes ---
+swipe_3_up:     ctrl+Up          # Mission Control
+swipe_3_down:   ctrl+Down        # App Expose
+swipe_3_left:   ctrl+Right       # next Space (fingers left pushes content left)
+swipe_3_right:  ctrl+Left        # previous Space
+
+# --- four-finger swipes (free for BTT keyboard triggers) ---
+swipe_4_up:
+swipe_4_down:
+swipe_4_left:
+swipe_4_right:
+
+# --- two fingers starting at the edge of the pad, moving inward ---
+edge_swipe_from_right:                    # ctrl+alt+shift+n - needs a BTT keyboard
+                                          # trigger bound to Show Notification Center;
+                                          # Globe/Fn combos cannot be sent over HID
+edge_swipe_from_left:
+
+# --- TipTap: rest one finger, tap a second beside it ---
+tiptap_right:   super+alt+Right   # Command+Option+Right = next tab
+tiptap_left:    super+alt+Left    # Command+Option+Left  = previous tab
+
+# --- taps and clicks ---
+double_tap_3:   super+Tab         # Command+Tab = switch to the previous app
+double_tap_4:
+tap_3:                            # only fires when double_tap_3 is blank
+tap_4:
+click_3:                          # NB: a 3-finger click is also a middle click to the Mac
+click_4:

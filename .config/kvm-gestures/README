@@ -1,0 +1,20 @@
+kvm-gestures needs /dev/uinput to inject keys as a real keyboard.
+
+Without it, it falls back to wtype, whose synthetic keymap makes clients read the wrong
+event.code - GL's KVM client forwards event.code, so shortcuts arrive at the target as
+Escape. Gestures are still recognised in fallback mode; they just send the wrong key.
+
+One-time setup (needs root):
+
+  echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' \
+      | sudo tee /etc/udev/rules.d/99-uinput.rules
+  echo uinput | sudo tee /etc/modules-load.d/uinput.conf
+  sudo modprobe uinput
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --name-match=uinput
+
+Then check (no reboot needed, but you must already be in the input group):
+
+  ls -l /dev/uinput          # should be crw-rw---- root input
+  ~/kvm-gestures.py --show   # and look at ~/.kiosk-gestures.log after a kiosk run:
+                             # "injecting via: uinput" is what you want to see

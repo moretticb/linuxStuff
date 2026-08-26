@@ -61,3 +61,34 @@ ln -s -f $HOME/linuxStuff/.xinitrc $HOME/.xinitrc
 echo -e "\nXmodmap"
 ln -s -f $HOME/linuxStuff/.Xmodmap $HOME/.Xmodmap
 
+
+# --- GLKVM kiosk + trackpad gestures (mac branch: kneecap thin client) ---------
+# glkvm.sh looks for the gesture daemon at $HOME/kvm-gestures.py, so both land in
+# $HOME rather than /bin. The gesture table is edited in place, hence the symlink.
+
+echo -e "\nLinking GLKVM kiosk launcher"
+ln -s -f $HOME/linuxStuff/mytools/glkvm.sh $HOME/glkvm.sh
+
+echo -e "\nLinking KVM gesture daemon"
+ln -s -f $HOME/linuxStuff/mytools/kvm-gestures.py $HOME/kvm-gestures.py
+
+echo -e "\nLinking gesture config"
+mkdir -p $HOME/.config/kvm-gestures
+for f in gestures.yaml template.yaml README NOTES.md; do
+    ln -s -f $HOME/linuxStuff/.config/kvm-gestures/$f $HOME/.config/kvm-gestures/$f
+done
+
+# Gestures inject keys through /dev/uinput. Without this the daemon falls back to
+# wtype, whose synthetic keymap makes event.code wrong - GL's client forwards
+# event.code, so every gesture arrives at the target as Escape.
+echo -e "\nInstalling uinput rule and module"
+sudo ln -s -f $HOME/linuxStuff/etc/udev/rules.d/99-uinput.rules /etc/udev/rules.d/99-uinput.rules
+sudo ln -s -f $HOME/linuxStuff/etc/modules-load.d/uinput.conf /etc/modules-load.d/uinput.conf
+sudo modprobe uinput
+sudo udevadm control --reload-rules
+sudo udevadm trigger --name-match=uinput
+
+# The daemon reads /dev/input/event* directly and writes /dev/uinput; both are
+# group input. Re-login (or newgrp input) for this to take effect.
+echo -e "\nAdding $USER to the input group"
+sudo usermod -aG input $USER

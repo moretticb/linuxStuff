@@ -1,0 +1,70 @@
+# kvm-gestures template - every gesture the daemon can recognise, all switched off.
+#
+# Copy this to start a profile for a new machine:
+#   cp ~/.config/kvm-gestures/template.yaml ~/.config/kvm-gestures/windows.yaml
+#   glkvm.sh -g --gestures-config ~/.config/kvm-gestures/windows.yaml
+#
+#   <gesture>: <shortcut>      blank or missing = that gesture does nothing
+#
+# Shortcut = modifiers then key, joined by "+".
+#   modifiers : ctrl  alt  shift  super
+#               super is sent as Left GUI: Command on a Mac, the Windows key on Windows.
+#   key names : Up Down Left Right Tab space Return Escape BackSpace
+#               a..z  0..9  F1..F12  bracketleft bracketright comma period minus equal
+#   GL's keymap stops at F12 - F13-F24 do not survive. Never map ctrl+w, it closes the kiosk.
+#
+# Check what a profile actually does before running it:
+#   ~/kvm-gestures.py --config ~/.config/kvm-gestures/windows.yaml --show
+# Watch what the trackpad reports without sending anything:
+#   ~/kvm-gestures.py --debug
+
+# --- three-finger swipes -----------------------------------------------------
+swipe_3_up:
+#   macOS   ctrl+Up          Mission Control
+#   Windows super+Tab        Task View
+swipe_3_down:
+#   macOS   ctrl+Down        App Expose
+#   Windows super+d          show desktop
+swipe_3_left:
+#   macOS   ctrl+Right       next Space
+#   Windows ctrl+super+Right next virtual desktop
+swipe_3_right:
+#   macOS   ctrl+Left        previous Space
+#   Windows ctrl+super+Left  previous virtual desktop
+
+# --- four-finger swipes ------------------------------------------------------
+swipe_4_up:
+swipe_4_down:
+swipe_4_left:
+swipe_4_right:
+
+# --- two fingers starting at the edge of the pad, moving inward --------------
+# Told apart from ordinary two-finger scrolling by where the fingers land, so mapping
+# these does not interfere with scrolling.
+edge_swipe_from_right:
+#   macOS   (no stock shortcut - bind Show Notification Center in BTT, then use that combo)
+#   Windows super+n          notification centre
+edge_swipe_from_left:
+#   Windows super+a          quick settings / action centre
+
+# --- TipTap: rest one finger, tap a second beside it -------------------------
+# Fires once per tap of the second finger while the first stays down.
+tiptap_right:
+#   macOS   super+alt+Right  next tab
+#   Windows ctrl+Tab         next tab
+tiptap_left:
+#   macOS   super+alt+Left   previous tab
+#   Windows ctrl+shift+Tab   previous tab
+
+# --- taps and clicks ---------------------------------------------------------
+# tap_N only fires when double_tap_N is blank, so a single tap never pre-empts a double.
+tap_3:
+tap_4:
+double_tap_3:
+#   macOS   ctrl+alt+shift+d  (bind in BTT)
+#   Windows super+d           show desktop
+double_tap_4:
+# A three-finger CLICK is also a middle click to libinput, which the KVM forwards to the
+# target as well. The double tap has no such side effect - prefer it unless you want both.
+click_3:
+click_4:
