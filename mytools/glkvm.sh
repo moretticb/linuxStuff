@@ -1,6 +1,6 @@
 #!/bin/bash
 # GL.iNet Comet Pro (RM10) thin-client kiosk.
-# Run from a bare TTY:  ./kvm-kiosk  [url]
+# Run from a bare TTY:  ./glkvm.sh [url] [-g]
 set -euo pipefail
 
 KVM_URL="${KVM_URL:-https://192.168.2.3}"

@@ -1,3 +1,66 @@
+GLKVM thin-client kiosk + trackpad gestures
+===========================================
+
+Turns a spare laptop into a dedicated terminal for a GL.iNet Comet Pro (GL-RM10) KVM:
+a bare TTY running `cage -s -- firefox --kiosk` against the KVM's web UI, plus an
+optional daemon that turns trackpad gestures into key combos for the machine behind
+the KVM.
+
+  ~/glkvm.sh                          launcher (writes the kiosk Firefox profile itself)
+  ~/kvm-gestures.py                   gesture daemon, opt-in via -g
+  ~/.config/kvm-gestures/gestures.yaml  active gesture table (macOS)
+  ~/.config/kvm-gestures/template.yaml  every gesture blank, macOS + Windows examples
+  ~/.config/kvm-gestures/NOTES.md       running notes and open threads
+  ~/.kiosk-gestures.log               daemon log
+  ~/.kiosk-firefox/                   generated profile - not a config file, it is
+                                      rewritten on every run so it cannot drift
+
+
+Requirements
+------------
+
+Packages (Arch names):
+
+  cage                 kiosk Wayland compositor. Always launched with -s; without it
+                       a crash locks the VT.
+  firefox              Chromium renders the KVM video as a white screen. Cause unknown,
+                       do not spend time on it - use Firefox.
+  python               3.x. The daemon parses evdev structs itself: no python-evdev,
+                       no libinput CLI (Arch's libinput ships no binary).
+  libva-intel-driver   only for Sandy Bridge or older Intel graphics, see below.
+  wtype                optional. Fallback injection path, and you do not want it -
+                       see /dev/uinput below.
+
+The user must be in the `input` group: the daemon reads /dev/input/event* directly
+and writes /dev/uinput, both group input. Re-login (or `newgrp input`) after adding.
+
+  sudo usermod -aG input $USER
+
+Old Intel graphics: on HD Graphics 3000 (Sandy Bridge, Mesa crocus) VAAPI needs
+LIBVA_DRIVER_NAME=i965 - iHD is Broadwell+ and fails to initialise. glkvm.sh exports
+i965 itself, so nothing else is needed; on newer hardware drop that export.
+
+No autologin and no display manager are assumed. Log into a TTY and run the script.
+
+
+Install
+-------
+
+From a checkout of linuxStuff (mac branch):
+
+  ./install.sh
+
+which symlinks both scripts into $HOME, this directory into ~/.config/kvm-gestures,
+installs the uinput rule and module, and adds you to the input group. To do only the
+uinput part by hand, see the next section.
+
+The KVM's address is per-site, so it is not baked in: pass -u URL (or set $KVM_URL).
+The default is https://192.168.2.3.
+
+
+/dev/uinput
+-----------
+
 kvm-gestures needs /dev/uinput to inject keys as a real keyboard.
 
 Without it, it falls back to wtype, whose synthetic keymap makes clients read the wrong
@@ -18,3 +81,52 @@ Then check (no reboot needed, but you must already be in the input group):
   ls -l /dev/uinput          # should be crw-rw---- root input
   ~/kvm-gestures.py --show   # and look at ~/.kiosk-gestures.log after a kiosk run:
                              # "injecting via: uinput" is what you want to see
+
+
+Running it
+----------
+
+  ~/glkvm.sh                            kiosk only, no gestures
+  ~/glkvm.sh -g                         with the macOS gesture table
+  ~/glkvm.sh -u https://10.0.0.5 -g     another KVM
+  ~/glkvm.sh -c ~/.config/kvm-gestures/windows.yaml    another target OS (implies -g)
+  ~/glkvm.sh -h                         full usage
+
+Gestures are off by default: the combos only mean anything on the machine the table
+was written for, and the box behind the KVM is not always a Mac.
+
+Escaping the kiosk: Ctrl+W closes Firefox and drops back to the TTY - just re-run the
+script. ESC leaves the *page's* fullscreen, not the kiosk. Both are deliberate; neither
+is fixable by prefs.
+
+
+Different hardware
+------------------
+
+The touchpad is found by name: DEVICE_HINT in kvm-gestures.py is the substring
+"bcm5974" (the Apple Multi-Touch pad). On another laptop, list the devices and
+either pass --device or edit the constant.
+
+  ~/kvm-gestures.py --list                  input devices and their names
+  ~/kvm-gestures.py --device elan --debug   try one without sending keys
+
+Recognition thresholds are env vars, all in millimetres or milliseconds:
+KVM_SWIPE_MM (18), KVM_EDGE_MM (6), KVM_EDGE_SWIPE_MM (12), KVM_TAP_MM (3),
+KVM_TAP_MS (300), KVM_DOUBLE_MS (400), KVM_ANCHOR_MS (80),
+KVM_ANCHOR_DRIFT_MM (5), KVM_INVERT_Y, KVM_INVERT_X. A resting thumb is the main
+false-positive risk for TipTap; KVM_ANCHOR_MS is the knob for that.
+
+
+Retargeting to another host OS
+------------------------------
+
+Copy template.yaml, fill in the combos, point -c at it. The format is flat
+`gesture: mod+mod+Key`, one per line, blank means disabled. Note GL's keycode enum
+stops at F12, so there is no F13-F24 for BetterTouchTool-style triggers - use
+modifier+regular-key combos. Never map anything to Ctrl+W.
+
+  ~/kvm-gestures.py --config FILE --show    print the effective table
+  ~/kvm-gestures.py --debug                 recognise and print, send nothing
+  ~/kvm-gestures.py --selftest              27 synthetic cases, no hardware needed
+
+Run --selftest after any edit to the daemon.
