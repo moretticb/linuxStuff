@@ -596,8 +596,10 @@ def run(node, name, debug):
     try:
         fd = os.open(node, os.O_RDONLY)
     except PermissionError:
-        sys.exit("cannot read %s - add yourself to the 'input' group "
-                 "(sudo usermod -aG input $USER) and log in again." % node)
+        sys.exit("cannot read %s - add yourself to the 'kvminput' group "
+                 "(sudo gpasswd -a $USER kvminput) and log in again. If the node is "
+                 "still root-owned, the udev rule did not apply: the group must exist "
+                 "before the rules load. See README in ~/.config/kvm-gestures/." % node)
     x_min, x_max, res_x = axis_info(fd, ABS_MT_POSITION_X)
     _, _, res_y = axis_info(fd, ABS_MT_POSITION_Y)
     res_x = res_x or 1.0
@@ -622,8 +624,8 @@ def run(node, name, debug):
         print("  no uinput: %s" % why_not)
         print("  wtype sends its own keymap, so clients read event.code from the physical")
         print("  keycode and get the WRONG key (GL forwards event.code, so shortcuts arrive")
-        print("  as Escape). To fix, give the input group access to /dev/uinput - see README")
-        print("  in ~/.config/kvm-gestures/. Gestures are recognised either way.")
+        print("  as Escape). To fix, give the kvminput group access to /dev/uinput - see")
+        print("  README in ~/.config/kvm-gestures/. Gestures are recognised either way.")
     sys.stdout.flush()
     parent = os.getppid()
     watch_display = os.environ.get("WAYLAND_DISPLAY")

@@ -31,10 +31,11 @@ Packages (Arch names):
   wtype                optional. Fallback injection path, and you do not want it -
                        see /dev/uinput below.
 
-The user must be in the `input` group: the daemon reads /dev/input/event* directly
-and writes /dev/uinput, both group input. Re-login (or `newgrp input`) after adding.
-
-  sudo usermod -aG input $USER
+The user must be in the `kvminput` group, which install-glkvm.sh creates. The daemon
+reads one touchpad node and writes /dev/uinput; that group grants those two and
+nothing else. Do NOT use the blanket `input` group - it also grants read on every
+keyboard node, which is a keylogger for anything running as your user. See
+/dev/uinput below. Re-login (or `newgrp kvminput`) after installing.
 
 Old Intel graphics: on HD Graphics 3000 (Sandy Bridge, Mesa crocus) VAAPI needs
 LIBVA_DRIVER_NAME=i965 - iHD is Broadwell+ and fails to initialise. glkvm.sh exports
@@ -48,11 +49,14 @@ Install
 
 From a checkout of linuxStuff (mac branch):
 
-  ./install.sh
+  ./install-glkvm.sh
 
 which symlinks both scripts into $HOME, this directory into ~/.config/kvm-gestures,
-installs the uinput rule and module, and adds you to the input group. To do only the
-uinput part by hand, see the next section.
+creates the kvminput group, installs the udev rules and the uinput module, and moves
+you into that group (dropping `input` if an earlier install added it). It is separate
+from install.sh because the general dotfiles setup has no reason to touch udev, kernel
+modules or group membership. To do only the permission part by hand, see the next
+section.
 
 The KVM's address is per-site, so it is not baked in: pass -u URL (or set $KVM_URL).
 The default is https://192.168.2.3.
@@ -67,20 +71,37 @@ Without it, it falls back to wtype, whose synthetic keymap makes clients read th
 event.code - GL's KVM client forwards event.code, so shortcuts arrive at the target as
 Escape. Gestures are still recognised in fallback mode; they just send the wrong key.
 
-One-time setup (needs root):
+It also needs read access to the touchpad node. Both are granted to a dedicated
+`kvminput` group rather than to `input`, so that keyboard nodes stay unreadable:
+anything running as your user could otherwise log every key you type - including
+everything you type through the KVM into the machine behind it.
 
-  echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' \
-      | sudo tee /etc/udev/rules.d/99-uinput.rules
+One-time setup (needs root). The group must exist BEFORE the rules load: udev
+resolves GROUP= at load time and silently ignores an unknown group, leaving the
+nodes root-owned.
+
+  sudo groupadd -r kvminput
+  sudo cp etc/udev/rules.d/99-kvm-gestures.rules /etc/udev/rules.d/
   echo uinput | sudo tee /etc/modules-load.d/uinput.conf
   sudo modprobe uinput
   sudo udevadm control --reload-rules
   sudo udevadm trigger --name-match=uinput
+  sudo udevadm trigger --subsystem-match=input
+  sudo gpasswd -a $USER kvminput
+  sudo gpasswd -d $USER input        # only if an earlier install added you
 
-Then check (no reboot needed, but you must already be in the input group):
+Then check (no reboot needed, but you must already be in the group):
 
-  ls -l /dev/uinput          # should be crw-rw---- root input
+  ls -l /dev/uinput          # should be crw-rw---- root kvminput
+  ls -l /dev/input/event13   # the pad: crw-r----- root kvminput
+  ls -l /dev/input/event4    # the keyboard: still crw-rw---- root input, and you
+                             # are not in input, so it is not readable. That is the point.
   ~/kvm-gestures.py --show   # and look at ~/.kiosk-gestures.log after a kiosk run:
                              # "injecting via: uinput" is what you want to see
+
+What this does not cover: write access to /dev/uinput is key *injection*, so anything
+in kvminput can still synthesize keystrokes. The rules narrow what can be read, not
+what can be typed.
 
 
 Running it
@@ -109,6 +130,10 @@ either pass --device or edit the constant.
 
   ~/kvm-gestures.py --list                  input devices and their names
   ~/kvm-gestures.py --device elan --debug   try one without sending keys
+
+The udev rule grants the pad by name too, so change ATTRS{name} in
+etc/udev/rules.d/99-kvm-gestures.rules to match, or the daemon will not be able to
+open it.
 
 Recognition thresholds are env vars, all in millimetres or milliseconds:
 KVM_SWIPE_MM (18), KVM_EDGE_MM (6), KVM_EDGE_SWIPE_MM (12), KVM_TAP_MM (3),

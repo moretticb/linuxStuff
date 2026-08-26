@@ -1,0 +1,21 @@
+# kvm-gestures needs exactly two privileges, and this file grants exactly those two.
+#
+#   read   the Apple Multi-Touch pad node   (0640 - the daemon opens it O_RDONLY
+#                                            and deliberately does not EVIOCGRAB it)
+#   write  /dev/uinput                      (0660 - inject keys as a real keyboard)
+#
+# Membership in the blanket `input` group would ALSO grant read on every keyboard
+# node, i.e. free keylogging for anything running as that user. On this hardware
+# the pad (bcm5974, event13) and the keyboard (Apple Internal Keyboard / Trackpad,
+# event4) are separate nodes on the same USB device, so the pad can be granted
+# alone. systemd's 70-uaccess.rules tags only joysticks in the input subsystem,
+# so logind does not hand out an ACL that would undo this.
+#
+# What this does NOT shield: uinput write is key *injection*. Anything in kvminput
+# can still synthesize arbitrary keystrokes. This narrows reading, not writing.
+#
+# Other laptops: the ATTRS{name} below must match DEVICE_HINT in kvm-gestures.py.
+# `~/kvm-gestures.py --list` prints the names.
+
+KERNEL=="uinput", GROUP="kvminput", MODE="0660", OPTIONS+="static_node=uinput"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="bcm5974", GROUP="kvminput", MODE="0640"

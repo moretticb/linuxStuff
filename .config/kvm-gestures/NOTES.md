@@ -8,7 +8,10 @@
   wheel *event* with the magnitude discarded, so no delta scaling of any size helps.
 - **Gestures**: `~/kvm-gestures.py`, opt-in via `glkvm.sh -g`. Swipes, edge swipes, taps,
   double taps, clicks, TipTap. Injection goes through `/dev/uinput` (udev rule in
-  `/etc/udev/rules.d/99-uinput.rules`, confirmed `crw-rw---- root input`).
+  `/etc/udev/rules.d/99-kvm-gestures.rules`, confirmed `crw-rw---- root kvminput`).
+  That rule grants read on the pad node alone, so the blanket `input` group is gone
+  and the keyboard nodes stay unreadable. Installed by `install-glkvm.sh`, which is
+  kept out of the general `install.sh`.
   Do NOT go back to wtype: its synthetic keymap makes `event.code` wrong, and GL forwards
   `event.code`, so every gesture arrived at the Mac as **Escape**.
 - Active profile: `gestures.yaml` (macOS). Log: `~/.kiosk-gestures.log`, first lines say
