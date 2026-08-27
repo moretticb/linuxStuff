@@ -29,10 +29,8 @@ swipe_4_left:
 swipe_4_right:
 
 # --- two fingers starting at the edge of the pad, moving inward ---
-edge_swipe_from_right:                    # ctrl+alt+shift+n - needs a BTT keyboard
-                                          # trigger bound to Show Notification Center;
-                                          # Globe/Fn combos cannot be sent over HID
-edge_swipe_from_left:
+edge_swipe_from_right: ctrl+alt+shift+n
+edge_swipe_from_left: ctrl+alt+shift+m
 
 # --- TipTap: rest one finger, tap a second beside it ---
 tiptap_right:   super+alt+Right   # Command+Option+Right = next tab
